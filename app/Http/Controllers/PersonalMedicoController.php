@@ -119,4 +119,26 @@ class PersonalMedicoController extends Controller
             ->get();
     }
     
+        public function cambiarEstado(PersonalMedico $personalMedico)
+    {
+        // Invierte el estado actual (si es true pasa a false, y viceversa)
+        $personalMedico->update(['activo' => ! $personalMedico->activo]);
+
+        if ($personalMedico->activo) {
+            return back()->with('ok', 'Profesional activado.');
+        }
+
+        // Si se desactiva, contamos cuántas citas futuras tiene para avisar
+        $pendientes = $personalMedico->citas()
+            ->where('fecha_hora', '>=', now())
+            ->whereIn('estado', ['pendiente', 'confirmada'])
+            ->count();
+
+        $aviso = 'Profesional desactivado: ya no recibirá nuevas citas (RN04).';
+        if ($pendientes > 0) {
+            $aviso .= " Tiene $pendientes citas próximas por reprogramar.";
+        }
+
+        return back()->with('ok', $aviso);
+    }
 }
